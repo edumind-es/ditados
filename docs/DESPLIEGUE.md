@@ -2,12 +2,14 @@
 
 El sitio es estático: Nginx sirve la carpeta `dist/` compilada. No hay proceso en marcha, ni base de datos, ni cookies.
 
-**Instalado el 2026-10-21** con `sudo python3 /var/www/.edumind_ops/dictados_site_install.py`, que copia `deploy/dictados.edumind.es.conf` y `deploy/dictados-security-headers.inc` (los ficheros vivos del repo; el bloque de abajo es la propuesta original). Para publicar una compilación nueva basta con `node bin/ditados.js build`: Nginx sirve `dist/` directamente.
+**Instalado el 2026-10-21** con `sudo python3 RUTA_OPS/dictados_site_install.py`, que copia `deploy/dictados.edumind.es.conf` y `deploy/dictados-security-headers.inc` (los ficheros vivos del repo; el bloque de abajo es la propuesta original). Para publicar una compilación nueva basta con `node bin/ditados.js build`: Nginx sirve `dist/` directamente.
+
+> `RUTA_OPS` y `USUARIO_SERVICIO` son marcadores: la carpeta privada de scripts de administración y el usuario del sistema que ejecuta el servicio. Sus valores reales no se publican.
 
 ## Pasos (los hace Luis o se piden expresamente)
 
 1. DNS: registro A/AAAA de `dictados.edumind.es` al servidor.
-2. Certificado: con el script de certbot de `.edumind_ops`.
+2. Certificado: con el script de certbot de `RUTA_OPS`.
 3. Vhost: el de abajo, en `/etc/nginx/sites-available/dictados.edumind.es`, enlazado en `sites-enabled` y `nginx -t && systemctl reload nginx`.
 4. Compilar: `cd /var/www/ditados && node bin/ditados.js build`.
 
@@ -61,7 +63,7 @@ After=network-online.target
 
 [Service]
 Type=simple
-User=nuevoadmin
+User=USUARIO_SERVICIO
 Group=dev-www
 WorkingDirectory=/var/www/ditados
 Environment=DITADOS_PUERTO=9170
@@ -111,4 +113,4 @@ Instalado el 2026-10-21: `deploy/languagetool/docker-compose.yml` (imagen `erikv
 
 ### ODT
 
-LibreOffice Writer sin interfaz instalado el 2026-10-21 con `/var/www/.edumind_ops/instalar_libreoffice_dictados.py` (`libreoffice-writer-nogui`, sin recomendados). La compilación convierte los HTML de impresión con `soffice --headless` (`src/odt.js`).
+LibreOffice Writer sin interfaz instalado el 2026-10-21 con `RUTA_OPS/instalar_libreoffice_dictados.py` (`libreoffice-writer-nogui`, sin recomendados). La compilación convierte los HTML de impresión con `soffice --headless` (`src/odt.js`).
