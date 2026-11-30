@@ -109,7 +109,8 @@ function build(opts = {}) {
         log(`  audio: ${res.generados} nuevos, ${res.reutilizados} reutilizados (voz ${voz})`);
         const destAudio = path.join(carpeta, 'audio');
         fs.mkdirSync(destAudio, { recursive: true });
-        for (const f of fs.readdirSync(audioDir).filter((x) => x.endsWith('.mp3'))) {
+        // Solo los MP3 de este dictado: en la caché puede quedar alguno de cuando el texto tenía más trozos.
+        for (const f of res.ficheros) {
           fs.copyFileSync(path.join(audioDir, f), path.join(destAudio, f));
           ficherosAudio.push(`audio/${f}`);
         }
@@ -143,7 +144,7 @@ function build(opts = {}) {
           fs.mkdirSync(path.join(carpeta, `voz-${otra}`), { recursive: true });
           fs.writeFileSync(path.join(carpeta, `voz-${otra}`, nombrePres), p.html);
           fs.mkdirSync(path.join(carpeta, 'audio', otra), { recursive: true });
-          for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('-completo.mp3'))) fs.copyFileSync(path.join(dir, f), path.join(carpeta, 'audio', otra, f));
+          for (const f of res.ficheros.filter((x) => x.endsWith('-completo.mp3'))) fs.copyFileSync(path.join(dir, f), path.join(carpeta, 'audio', otra, f));
           ficheros.voces.push({ voz: otra, presentacion: `voz-${otra}/${nombrePres}`, audio: `audio/${otra}` });
           log(`  voz ${otra}: ${res.generados} clips nuevos, ${res.reutilizados} reutilizados`);
         } catch (e) { problemas.push(`${id}: voz ${otra}: ${e.message}`); }
