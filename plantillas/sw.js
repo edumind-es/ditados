@@ -19,11 +19,44 @@ self.addEventListener('fetch', (e) => {
   if (esHtmlCatalogo) {
     // Red primero; si falla, caché.
     e.respondWith(fetch(e.request).then((r) => { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copia)); return r; }).catch(() => caches.match(e.request)));
+  } else if (e.request.headers.has('range')) {
+    // Audio pedido a trozos (Safari lo pide siempre así): hay que contestar con el trozo exacto.
+    e.respondWith(conRango(e.request));
   } else {
     // Caché primero; si no está, red y se guarda.
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copia)); } return r; })));
   }
 });
+/**
+ * Trozo que pide una cabecera «Range: bytes=…» sobre un fichero de «total» bytes (ini y fin incluidos).
+ * Devuelve null si no se entiende o pide varios trozos; «vale» es false si el trozo cae fuera del fichero.
+ */
+function rangoPedido(cabecera, total) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(cabecera || '').trim());
+  if (!m || (!m[1] && !m[2])) return null;
+  const ini = m[1] ? Number(m[1]) : Math.max(0, total - Number(m[2]));   // «bytes=-N» son los últimos N
+  const fin = m[1] && m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+  return { ini, fin, vale: ini <= fin };
+}
+/**
+ * Responde a una petición de un trozo de fichero. Si el fichero está en la caché, se corta de la copia y se
+ * contesta 206: Safari no reproduce un audio si pide un trozo y recibe el fichero entero (200).
+ * Si no está, se deja pasar a la red tal cual; un 206 no se puede guardar en la caché.
+ */
+async function conRango(peticion) {
+  const hit = await caches.match(peticion);
+  if (!hit) return fetch(peticion);
+  const datos = await hit.arrayBuffer();
+  const tipo = hit.headers.get('Content-Type') || 'application/octet-stream';
+  const r = rangoPedido(peticion.headers.get('range'), datos.byteLength);
+  if (!r) return new Response(datos, { status: 200, headers: { 'Content-Type': tipo, 'Accept-Ranges': 'bytes' } });
+  if (!r.vale) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${datos.byteLength}` } });
+  return new Response(datos.slice(r.ini, r.fin + 1), {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: { 'Content-Type': tipo, 'Content-Range': `bytes ${r.ini}-${r.fin}/${datos.byteLength}`, 'Content-Length': String(r.fin - r.ini + 1), 'Accept-Ranges': 'bytes' },
+  });
+}
 // Mensaje desde la página: guardar una lista de rutas (por ejemplo, la presentación de un dictado) para usarla sin conexión.
 self.addEventListener('message', (e) => {
   if (e.data && e.data.tipo === 'guardar' && Array.isArray(e.data.rutas)) {
