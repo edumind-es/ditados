@@ -50,6 +50,20 @@ test('la portada deja ver cada texto, con las claves marcadas, sin abrir la pres
   assert.ok(html.includes('<span class="k">abuela</span>: hoy fui al mar.'));
 });
 
+test('con versión de audio, las direcciones de los MP3 de la ficha la llevan', () => {
+  // los MP3 se sirven con caché de 30 días: la versión cambia la dirección cuando cambia el audio
+  const f = { ...ficheros, versionAudio: 'abc123', voces: [{ voz: 'dora', presentacion: 'p.html', audio: 'audio' }, { voz: 'alex', presentacion: 'voz-alex/p.html', audio: 'audio/alex' }] };
+  const config = leerConfig();
+  const html = paginaDitado(ditado('es', 1, '6'), f, 'dora', null, config.curriculo);
+  assert.ok(html.includes('src="audio/es-01a-completo.mp3?v=abc123" data-fichero="es-01a-completo.mp3"'));   // reproductor
+  assert.ok(html.includes('<a href="audio/es-01a-completo.mp3?v=abc123" download>es-01a-completo</a>'));        // descarga, con su nombre limpio
+  assert.ok(html.includes("a.src = r.dataset.audio + '/' + a.dataset.fichero + \"?v=abc123\";"));             // al cambiar de voz
+  // sin versión (compilación sin audio nuevo que versionar) las direcciones quedan como estaban
+  const sin = paginaDitado(ditado('es', 1, '6'), { ...f, versionAudio: null }, 'dora', null, config.curriculo);
+  assert.ok(sin.includes('src="audio/es-01a-completo.mp3" data-fichero'));
+  assert.ok(sin.includes("a.dataset.fichero + \"\";"));
+});
+
 test('la ficha del dictado trae el texto completo, la explicación de las claves y el audio', () => {
   const html = paginaDitado(ditado('es', 1, '6'), ficheros, null, null);
   assert.ok(html.includes('<span class="k">abuela</span>'));

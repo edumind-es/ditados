@@ -2,6 +2,7 @@
 // Orquestador: lee contenido/, valida, genera audio, presentación, impresos, documentos y catálogo en dist/.
 // Solo los dictados con estado «publicado» llegan a dist/ (denegación por defecto: lo no publicado no existe en la web).
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const { validar, idDitado } = require('./validar');
 const { generarPresentacion, nombrePresentacion } = require('./gen_presentacion');
@@ -19,6 +20,8 @@ const { FUENTES_DIR, RAIZ } = require('./html');
 const { leerCurriculo } = require('./curriculo');
 
 const CONTENIDO = path.join(RAIZ, 'contenido');
+/** Marca corta del contenido de un fichero. Sirve para la versión que llevan las direcciones de los MP3 (?v=…). */
+const marcaDe = (fichero) => crypto.createHash('sha1').update(fs.readFileSync(fichero)).digest('hex').slice(0, 10);
 const AUDIO_CACHE = process.env.DITADOS_AUDIO || path.join(RAIZ, '.cache', 'audio');
 
 /** Configuración más el currículo por lengua (contenido/curriculo/), que usan la validación y el catálogo. */
@@ -102,6 +105,7 @@ function build(opts = {}) {
     const voz = d.voz || config.voces[d.lang].defecto;
     let audioDir = null;
     const ficherosAudio = [];
+    const marcasAudio = [];   // una por cada MP3 de la ficha: de ahí sale la versión de sus direcciones
     if (hayAudio && voz) {
       audioDir = path.join(AUDIO_CACHE, id, voz);
       try {
@@ -113,6 +117,7 @@ function build(opts = {}) {
         for (const f of res.ficheros) {
           fs.copyFileSync(path.join(audioDir, f), path.join(destAudio, f));
           ficherosAudio.push(`audio/${f}`);
+          marcasAudio.push(marcaDe(path.join(audioDir, f)));
         }
       } catch (e) {
         problemas.push(`${id}: audio: ${e.message}`);
@@ -144,12 +149,18 @@ function build(opts = {}) {
           fs.mkdirSync(path.join(carpeta, `voz-${otra}`), { recursive: true });
           fs.writeFileSync(path.join(carpeta, `voz-${otra}`, nombrePres), p.html);
           fs.mkdirSync(path.join(carpeta, 'audio', otra), { recursive: true });
-          for (const f of res.ficheros.filter((x) => x.endsWith('-completo.mp3'))) fs.copyFileSync(path.join(dir, f), path.join(carpeta, 'audio', otra, f));
+          for (const f of res.ficheros.filter((x) => x.endsWith('-completo.mp3'))) {
+            fs.copyFileSync(path.join(dir, f), path.join(carpeta, 'audio', otra, f));
+            marcasAudio.push(marcaDe(path.join(dir, f)));
+          }
           ficheros.voces.push({ voz: otra, presentacion: `voz-${otra}/${nombrePres}`, audio: `audio/${otra}` });
           log(`  voz ${otra}: ${res.generados} clips nuevos, ${res.reutilizados} reutilizados`);
         } catch (e) { problemas.push(`${id}: voz ${otra}: ${e.message}`); }
       }
     }
+    // Versión del audio de la ficha: cambia si cambia cualquiera de sus MP3. Va en las direcciones (?v=…) porque los MP3 se
+    // sirven con caché de 30 días: sin ella, tras regenerar un audio se seguiría oyendo el viejo.
+    ficheros.versionAudio = marcasAudio.length ? crypto.createHash('sha1').update(marcasAudio.join()).digest('hex').slice(0, 10) : null;
     if (!opts.sinPdf) {
       for (const formato of ['A4', 'A3', 'grande']) {
         const impresos = generarImpresos(d, config, formato);
@@ -208,7 +219,7 @@ function build(opts = {}) {
             fs.mkdirSync(dest, { recursive: true });
             const clips = MUESTRAS_VOZ[lang].map((_, i) => `${v}-${i + 1}.mp3`);
             for (const f of clips) fs.copyFileSync(path.join(dir, f), path.join(dest, f));
-            (muestras[lang] = muestras[lang] || []).push({ voz: v, clips: clips.map((f) => `audio/${lang}/${f}`) });
+            (muestras[lang] = muestras[lang] || []).push({ voz: v, clips: clips.map((f) => `audio/${lang}/${f}?v=${marcaDe(path.join(dir, f))}`) });
           } catch (e) { problemas.push(`voces: ${lang} ${v}: ${e.message}`); }
         }
       }
