@@ -1,6 +1,7 @@
 'use strict';
-// El service worker contesta con el trozo exacto (206) cuando se pide parte de un fichero que tiene guardado.
-// Safari pide el audio siempre a trozos y no lo reproduce si recibe el fichero entero.
+// Safari pide el audio siempre a trozos (cabecera Range) y no lo reproduce si recibe el fichero entero.
+// Con conexión, el service worker no interviene en esas peticiones; sin conexión, contesta con el trozo exacto (206)
+// cortado de la copia guardada.
 // La plantilla se ejecuta aquí con una caché y una red de mentira: no hace falta navegador.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,12 +12,13 @@ const vm = require('node:vm');
 const ORIGEN = 'https://ditados.example';
 const MP3 = Uint8Array.from({ length: 100 }, (_, i) => i);   // «fichero» de 100 bytes: cada byte vale su posición
 
-/** Carga plantillas/sw.js con una caché que contiene las rutas dadas. Devuelve cómo pedirle cosas y qué fue a la red. */
-function cargarSw(enCache = {}) {
+/** Carga plantillas/sw.js con una caché que contiene las rutas dadas, con o sin conexión. Devuelve cómo pedirle cosas y qué fue a la red. */
+function cargarSw(enCache = {}, conexion = false) {
   const oyentes = {}; const aLaRed = [];
   const contexto = {
     URL, Response, Request, Headers, Promise,
     location: { origin: ORIGEN },
+    navigator: { onLine: conexion },
     self: { addEventListener: (tipo, f) => { oyentes[tipo] = f; } },
     caches: {
       match: async (pet) => {
@@ -50,7 +52,15 @@ test('se entiende cada forma de pedir un trozo', () => {
   assert.equal(r('otra cosa'), null);
 });
 
-test('un trozo de un audio guardado se contesta con 206 y solo esos bytes', async () => {
+test('con conexión el service worker no interviene en las peticiones de un trozo', () => {
+  const { pedir, aLaRed } = cargarSw({ '/a.mp3': MP3 }, true);
+  // no llama a respondWith: el navegador va directo al servidor, esté o no guardado el fichero
+  assert.equal(pedir('/a.mp3', 'bytes=0-1'), undefined);
+  assert.equal(pedir('/otro.mp3', 'bytes=0-1'), undefined);
+  assert.equal(aLaRed.length, 0);
+});
+
+test('sin conexión, un trozo de un audio guardado se contesta con 206 y solo esos bytes', async () => {
   const { pedir, aLaRed } = cargarSw({ '/es-01/audio/a.mp3': MP3 });
   // Safari empieza siempre pidiendo los dos primeros bytes
   const r = await pedir('/es-01/audio/a.mp3', 'bytes=0-1');
@@ -65,14 +75,14 @@ test('un trozo de un audio guardado se contesta con 206 y solo esos bytes', asyn
   assert.equal(aLaRed.length, 0);
 });
 
-test('un trozo fuera del fichero guardado se contesta con 416', async () => {
+test('sin conexión, un trozo fuera del fichero guardado se contesta con 416', async () => {
   const { pedir } = cargarSw({ '/a.mp3': MP3 });
   const r = await pedir('/a.mp3', 'bytes=500-');
   assert.equal(r.status, 416);
   assert.equal(r.headers.get('Content-Range'), 'bytes */100');
 });
 
-test('si el audio no está guardado, la petición del trozo pasa a la red sin tocar', async () => {
+test('sin conexión y sin copia guardada, la petición del trozo se intenta en la red sin tocar', async () => {
   const { pedir, aLaRed } = cargarSw();
   const r = await pedir('/a.mp3', 'bytes=0-1');
   assert.equal(r.status, 206);
@@ -81,7 +91,7 @@ test('si el audio no está guardado, la petición del trozo pasa a la red sin to
 });
 
 test('sin cabecera Range todo sigue como antes: la copia entera', async () => {
-  const { pedir, aLaRed } = cargarSw({ '/a.mp3': MP3 });
+  const { pedir, aLaRed } = cargarSw({ '/a.mp3': MP3 }, true);
   const r = await pedir('/a.mp3');
   assert.equal(r.status, 200);
   assert.equal((await r.arrayBuffer()).byteLength, 100);

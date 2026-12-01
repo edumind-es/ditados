@@ -20,8 +20,9 @@ self.addEventListener('fetch', (e) => {
     // Red primero; si falla, caché.
     e.respondWith(fetch(e.request).then((r) => { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copia)); return r; }).catch(() => caches.match(e.request)));
   } else if (e.request.headers.has('range')) {
-    // Audio pedido a trozos (Safari lo pide siempre así): hay que contestar con el trozo exacto.
-    e.respondWith(conRango(e.request));
+    // Audio pedido a trozos (Safari lo pide siempre así). Con conexión no se interviene: el navegador lo resuelve
+    // con el servidor, igual que si no hubiera service worker. Sin conexión se corta el trozo de la copia guardada.
+    if (!navigator.onLine) e.respondWith(conRango(e.request));
   } else {
     // Caché primero; si no está, red y se guarda.
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copia)); } return r; })));
