@@ -68,6 +68,9 @@ ${voces}
 </html>`;
 }
 
+/** Dirección de una descarga con la versión de su contenido (?v=…), si la compilación la calculó (ver build.js). */
+const conVersion = (ruta, versiones) => (versiones && versiones[ruta] ? `${ruta}?v=${versiones[ruta]}` : ruta);
+
 /** Ficha de un dictado dentro del catálogo. */
 function paginaDitado(d, ficheros, voz, kit, curriculo) {
   const cur = resolver(d, curriculo);
@@ -92,6 +95,9 @@ function paginaDitado(d, ficheros, voz, kit, curriculo) {
   }).join('');
   const datos = d.opcions.filter((o) => o.datos).map((o) => `<dt>${esc(o.letra)} · ${esc(o.titulo)}</dt><dd>${esc(o.datos)}</dd>`).join('');
   const fm = ficheros.formatos || {};
+  // Versiones de los PDF y del ZIP del dictado, y de los PDF del kit (que cuelgan de la carpeta de arriba)
+  const versiones = { ...ficheros.versiones };
+  for (const [r, m] of Object.entries((kit && kit.versiones) || {})) versiones['../' + r] = m;
   const descargas = [
     [ficheros.paquete, C.paquete],
     [ficheros.presentacion, C.presDescarga],
@@ -103,7 +109,7 @@ function paginaDitado(d, ficheros, voz, kit, curriculo) {
     ...ficheros.miclase.map((m, i) => [m, `${C.miclase} · ${d.opcions[i].letra}`]),
     [kit && '../' + kit.tarxeta, C.kitTarxeta], [kit && '../' + kit.caderno, C.kitCaderno],
     [kit && kit.tarxetaOdt && '../' + kit.tarxetaOdt, C.kitTarxeta + ' (ODT)'], [kit && kit.cadernoOdt && '../' + kit.cadernoOdt, C.kitCaderno + ' (ODT)'],
-  ].filter(([f]) => f).map(([f, l]) => `<li><a href="${esc(f)}" download>${esc(l)}</a></li>`).join('');
+  ].filter(([f]) => f).map(([f, l]) => `<li><a href="${esc(conVersion(f, versiones))}" download>${esc(l)}</a></li>`).join('');
   const audio = ficheros.audio.length
     ? `<li>${esc(C.audio)}: ${ficheros.audio.map((a) => `<a href="${esc(a + v)}" download>${esc(path.basename(a, '.mp3'))}</a>`).join(' · ')}</li>` : '';
   // Selector de voz: cambia la presentación que se abre y el audio de escucha de cada texto
@@ -254,7 +260,7 @@ ${mapa}
 ${items}
 </ul>
 <p id="vacio" hidden>${esc(C.sinResultados)}</p>
-${Object.keys(kit).length ? `<section><h2><span class="n">03</span>${esc(C.kit)}</h2><ul class="descargas">${['gl', 'es'].filter((l) => kit[l]).map((l) => `<li>${esc(C.langs[l])}: <a href="${esc(kit[l].tarxeta)}" download>${esc(C.kitTarxeta)}</a> · <a href="${esc(kit[l].caderno)}" download>${esc(C.kitCaderno)}</a>${kit[l].tarxetaOdt ? ` · <a href="${esc(kit[l].tarxetaOdt)}" download>ODT</a> · <a href="${esc(kit[l].cadernoOdt)}" download>ODT</a>` : ''}</li>`).join('')}</ul></section>` : ''}
+${Object.keys(kit).length ? `<section><h2><span class="n">03</span>${esc(C.kit)}</h2><ul class="descargas">${['gl', 'es'].filter((l) => kit[l]).map((l) => `<li>${esc(C.langs[l])}: <a href="${esc(conVersion(kit[l].tarxeta, kit[l].versiones))}" download>${esc(C.kitTarxeta)}</a> · <a href="${esc(conVersion(kit[l].caderno, kit[l].versiones))}" download>${esc(C.kitCaderno)}</a>${kit[l].tarxetaOdt ? ` · <a href="${esc(kit[l].tarxetaOdt)}" download>ODT</a> · <a href="${esc(kit[l].cadernoOdt)}" download>ODT</a>` : ''}</li>`).join('')}</ul></section>` : ''}
 </main>
 <script>
 (function () {

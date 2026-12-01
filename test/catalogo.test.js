@@ -64,6 +64,24 @@ test('con versión de audio, las direcciones de los MP3 de la ficha la llevan', 
   assert.ok(sin.includes("a.dataset.fichero + \"\";"));
 });
 
+test('los PDF y el ZIP llevan la versión de su contenido en la dirección de descarga', () => {
+  // se sirven con caché de 30 días y su nombre no cambia: sin versión se descargaría la copia vieja
+  const d = ditado('es', 1, '6');
+  const f = { ...ficheros, ficha: 'descargas/f.pdf', paquete: 'p.zip', odt: { ficha: 'descargas/f.odt' }, versiones: { 'descargas/f.pdf': 'aaa111', 'p.zip': 'bbb222' } };
+  const kit = { tarxeta: 'kit/t.pdf', caderno: 'kit/c.pdf', versiones: { 'kit/t.pdf': 'ccc333', 'kit/c.pdf': 'ddd444' } };
+  const ficha = paginaDitado(d, f, null, kit, leerConfig().curriculo);
+  assert.ok(ficha.includes('<a href="descargas/f.pdf?v=aaa111" download>'));
+  assert.ok(ficha.includes('<a href="p.zip?v=bbb222" download>'));
+  assert.ok(ficha.includes('<a href="../kit/t.pdf?v=ccc333" download>'));       // el kit cuelga de la carpeta de arriba
+  assert.ok(ficha.includes('<a href="p.html" download>'));                      // la presentación no: no tiene caché larga
+  assert.ok(ficha.includes('<a href="descargas/f.odt" download>'));             // ni los ODT
+  const portada = paginaIndice([entrada(d)], { es: kit }, leerConfig());
+  assert.ok(portada.includes('<a href="kit/t.pdf?v=ccc333" download>'));
+  assert.ok(portada.includes('<a href="kit/c.pdf?v=ddd444" download>'));
+  // sin versiones (por ejemplo, compilando sin PDF) los enlaces quedan como estaban
+  assert.ok(paginaDitado(d, { ...f, versiones: undefined }, null, { ...kit, versiones: undefined }, leerConfig().curriculo).includes('<a href="descargas/f.pdf" download>'));
+});
+
 test('la ficha del dictado trae el texto completo, la explicación de las claves y el audio', () => {
   const html = paginaDitado(ditado('es', 1, '6'), ficheros, null, null);
   assert.ok(html.includes('<span class="k">abuela</span>'));

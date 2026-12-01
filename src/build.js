@@ -22,6 +22,13 @@ const { leerCurriculo } = require('./curriculo');
 const CONTENIDO = path.join(RAIZ, 'contenido');
 /** Marca corta del contenido de un fichero. Sirve para la versión que llevan las direcciones de los MP3 (?v=…). */
 const marcaDe = (fichero) => crypto.createHash('sha1').update(fs.readFileSync(fichero)).digest('hex').slice(0, 10);
+/**
+ * Marca de cada PDF o ZIP de «rutas» (relativas a «base»). Igual que los MP3, se sirven con caché de 30 días y su nombre
+ * no cambia: la marca va en la dirección de descarga (?v=…) para que no se baje la copia vieja tras corregir un dictado.
+ */
+const versionesDe = (base, rutas) => Object.fromEntries(rutas
+  .filter((r) => r && /\.(pdf|zip)$/.test(r) && fs.existsSync(path.join(base, r)))
+  .map((r) => [r, marcaDe(path.join(base, r))]));
 const AUDIO_CACHE = process.env.DITADOS_AUDIO || path.join(RAIZ, '.cache', 'audio');
 
 /** Configuración más el currículo por lengua (contenido/curriculo/), que usan la validación y el catálogo. */
@@ -86,6 +93,7 @@ function build(opts = {}) {
           kit[lang].cadernoOdt = `kit/${n.caderno.replace(/\.pdf$/, '.odt')}`;
         } catch (e) { problemas.push(`kit ${lang}: odt: ${e.message}`); }
       }
+      kit[lang].versiones = versionesDe(dist, [kit[lang].tarxeta, kit[lang].caderno]);
       log(`kit ${lang}: tarjeta ${pT} páginas · cuaderno ${pC} página(s)`);
     }
   }
@@ -202,6 +210,7 @@ function build(opts = {}) {
       log(`  paquete: ${ficheros.paquete} (${Math.round(fs.statSync(path.join(carpeta, ficheros.paquete)).size / 1024)} KB)`);
     } catch (e) { problemas.push(`${id}: paquete: ${e.message}`); }
 
+    ficheros.versiones = versionesDe(carpeta, [ficheros.paquete, ...Object.values(ficheros.formatos).flatMap((x) => [x.ficha, x.repetido])]);
     fs.writeFileSync(path.join(carpeta, 'index.html'), paginaDitado(d, ficheros, pres.conAudio ? voz : null, kit[d.lang], config.curriculo));
     entradas.push({ d, ficheros, voz: pres.conAudio ? voz : null });
   }
