@@ -68,6 +68,9 @@ ${voces}
 </html>`;
 }
 
+/** Dirección de una descarga con la versión de su contenido (?v=…), si la compilación la calculó (ver build.js). */
+const conVersion = (ruta, versiones) => (versiones && versiones[ruta] ? `${ruta}?v=${versiones[ruta]}` : ruta);
+
 /** Ficha de un dictado dentro del catálogo. */
 function paginaDitado(d, ficheros, voz, kit, curriculo) {
   const cur = resolver(d, curriculo);
@@ -75,6 +78,8 @@ function paginaDitado(d, ficheros, voz, kit, curriculo) {
   const id = idDitado(d);
   const opciones = d.opcions.map((o) => `
 <tr><th scope="row">${esc(o.letra)}</th><td>${esc(o.titulo)}</td><td>${esc(o.tipo)}</td><td>${contarPalabras(textoPlano(o.texto))}</td><td>${o.foco.length}</td></tr>`).join('');
+  // Versión del audio en las direcciones de los MP3: si el audio cambia, la dirección cambia y no se sirve la copia vieja
+  const v = ficheros.versionAudio ? `?v=${ficheros.versionAudio}` : '';
   // Cada texto completo, para leerlo (y oírlo, si hay audio) antes de proyectarlo
   const textos = d.opcions.map((o) => {
     const mp3 = ficheros.audio.find((a) => a.endsWith(`${idOpcion(d, o)}-completo.mp3`));
@@ -83,13 +88,16 @@ function paginaDitado(d, ficheros, voz, kit, curriculo) {
   <h3>${esc(o.letra)} · ${esc(o.titulo)}</h3>
   <p class="meta">${esc(o.tipo)} · ${contarPalabras(textoPlano(o.texto))} ${esc(C.palabras)} · ${o.foco.length} ${esc(C.claves)}</p>
   <p class="texto-op" lang="${d.lang}">${marcar(o.texto, o.foco)}</p>
-  ${mp3 ? `<p><audio controls preload="none" src="${esc(mp3)}" data-fichero="${esc(path.basename(mp3))}" aria-label="${esc(C.escuchar)}: ${esc(o.titulo)}"></audio></p>` : ''}
+  ${mp3 ? `<p><audio controls preload="none" src="${esc(mp3 + v)}" data-fichero="${esc(path.basename(mp3))}" aria-label="${esc(C.escuchar)}: ${esc(o.titulo)}"></audio></p>` : ''}
   <details><summary>${esc(C.verClaves(o.foco.length))}</summary>
   <ol class="claves" lang="${d.lang}">${o.foco.map((f) => `<li><strong>${esc(f.e || f.p)}</strong> ${esc(f.por)}</li>`).join('')}</ol></details>
 </article>`;
   }).join('');
   const datos = d.opcions.filter((o) => o.datos).map((o) => `<dt>${esc(o.letra)} · ${esc(o.titulo)}</dt><dd>${esc(o.datos)}</dd>`).join('');
   const fm = ficheros.formatos || {};
+  // Versiones de los PDF y del ZIP del dictado, y de los PDF del kit (que cuelgan de la carpeta de arriba)
+  const versiones = { ...ficheros.versiones };
+  for (const [r, m] of Object.entries((kit && kit.versiones) || {})) versiones['../' + r] = m;
   const descargas = [
     [ficheros.paquete, C.paquete],
     [ficheros.presentacion, C.presDescarga],
@@ -101,9 +109,9 @@ function paginaDitado(d, ficheros, voz, kit, curriculo) {
     ...ficheros.miclase.map((m, i) => [m, `${C.miclase} · ${d.opcions[i].letra}`]),
     [kit && '../' + kit.tarxeta, C.kitTarxeta], [kit && '../' + kit.caderno, C.kitCaderno],
     [kit && kit.tarxetaOdt && '../' + kit.tarxetaOdt, C.kitTarxeta + ' (ODT)'], [kit && kit.cadernoOdt && '../' + kit.cadernoOdt, C.kitCaderno + ' (ODT)'],
-  ].filter(([f]) => f).map(([f, l]) => `<li><a href="${esc(f)}" download>${esc(l)}</a></li>`).join('');
+  ].filter(([f]) => f).map(([f, l]) => `<li><a href="${esc(conVersion(f, versiones))}" download>${esc(l)}</a></li>`).join('');
   const audio = ficheros.audio.length
-    ? `<li>${esc(C.audio)}: ${ficheros.audio.map((a) => `<a href="${esc(a)}" download>${esc(path.basename(a, '.mp3'))}</a>`).join(' · ')}</li>` : '';
+    ? `<li>${esc(C.audio)}: ${ficheros.audio.map((a) => `<a href="${esc(a + v)}" download>${esc(path.basename(a, '.mp3'))}</a>`).join(' · ')}</li>` : '';
   // Selector de voz: cambia la presentación que se abre y el audio de escucha de cada texto
   const vs = ficheros.voces || [];
   const selectorVoz = vs.length > 1 ? `<fieldset class="voces" id="voces" data-lang="${d.lang}"><legend>${esc(C.vozH)}</legend>
@@ -116,7 +124,7 @@ ${JS_PREF}
   var caja = document.getElementById('voces'), lang = caja.dataset.lang, radios = [].slice.call(caja.querySelectorAll('input[name=voz]'));
   function aplicar(r) {
     document.getElementById('abrir-pres').href = r.dataset.pres;
-    [].forEach.call(document.querySelectorAll('audio[data-fichero]'), function (a) { a.pause(); a.src = r.dataset.audio + '/' + a.dataset.fichero; });
+    [].forEach.call(document.querySelectorAll('audio[data-fichero]'), function (a) { a.pause(); a.src = r.dataset.audio + '/' + a.dataset.fichero + ${JSON.stringify(v)}; });
   }
   var pref = vozGuardada(lang), elegido = radios.filter(function (r) { return r.value === pref; })[0];
   /* Los reproductores de cada texto van más abajo en la página: la voz guardada se aplica cuando ya existen. */
@@ -252,7 +260,7 @@ ${mapa}
 ${items}
 </ul>
 <p id="vacio" hidden>${esc(C.sinResultados)}</p>
-${Object.keys(kit).length ? `<section><h2><span class="n">03</span>${esc(C.kit)}</h2><ul class="descargas">${['gl', 'es'].filter((l) => kit[l]).map((l) => `<li>${esc(C.langs[l])}: <a href="${esc(kit[l].tarxeta)}" download>${esc(C.kitTarxeta)}</a> · <a href="${esc(kit[l].caderno)}" download>${esc(C.kitCaderno)}</a>${kit[l].tarxetaOdt ? ` · <a href="${esc(kit[l].tarxetaOdt)}" download>ODT</a> · <a href="${esc(kit[l].cadernoOdt)}" download>ODT</a>` : ''}</li>`).join('')}</ul></section>` : ''}
+${Object.keys(kit).length ? `<section><h2><span class="n">03</span>${esc(C.kit)}</h2><ul class="descargas">${['gl', 'es'].filter((l) => kit[l]).map((l) => `<li>${esc(C.langs[l])}: <a href="${esc(conVersion(kit[l].tarxeta, kit[l].versiones))}" download>${esc(C.kitTarxeta)}</a> · <a href="${esc(conVersion(kit[l].caderno, kit[l].versiones))}" download>${esc(C.kitCaderno)}</a>${kit[l].tarxetaOdt ? ` · <a href="${esc(kit[l].tarxetaOdt)}" download>ODT</a> · <a href="${esc(kit[l].cadernoOdt)}" download>ODT</a>` : ''}</li>`).join('')}</ul></section>` : ''}
 </main>
 <script>
 (function () {

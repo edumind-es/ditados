@@ -5,11 +5,15 @@
 //  - aHoTTS (HiTZ) para las voces gallegas del Proxecto Nós y las castellanas antiguas (laura, alejandro).
 // Se llama a los motores solo al generar, sin proceso residente: en clase no se sintetiza nada.
 // Salida: <id>-completo.mp3 y <id>-sNN.mp3 (mono, 64 kbps, volumen normalizado), igual que el prototipo.
+// Los trozos (sNN) salen de la frase entera cortada en sus pausas (src/trocear.js), no de sintetizar cada trozo suelto.
+// Cada carpeta de audio lleva un huellas.json: si cambia el texto, la voz o el método, el clip se vuelve a generar.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { idOpcion, textoPlano } = require('./validar');
+const { agruparFrases, textoUnidad, leerOnda, escribirWav, trocear } = require('./trocear');
 
 const AHOTTS_DIR = process.env.DITADOS_AHOTTS || '/var/www/edumind_escribe/voz/aHoTTS';
 const PYTHON_HF = process.env.DITADOS_PYTHON_HF || '/var/www/edumind_escribe/voz/.venv/bin/python';
@@ -150,57 +154,137 @@ function medirVolumen(fichero) {
  * - El volumen se iguala con una ganancia fija medida antes (volumen medio a -20 dB, pico como mucho a -1,5 dB).
  *   El filtro loudnorm de una sola pasada, que se usaba antes, falla con clips de menos de tres segundos: algunos
  *   trozos cortos salían casi mudos o con el volumen variando dentro de la misma palabra.
+ * - «ganancia» (dB) fija el volumen desde fuera: los trozos de una misma frase llevan todos la de su frase.
  */
-function aMp3(wav, mp3) {
+function aMp3(wav, mp3, { ganancia: fijada } = {}) {
   const recortado = wav.replace(/\.wav$/, '.rec.wav');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav,
     '-af', 'areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse', recortado],
   { stdio: ['ignore', 'ignore', 'pipe'] });
-  const v = medirVolumen(recortado);
-  const ganancia = Math.min(-20 - v.medio, -1.5 - v.pico);
+  let ganancia = fijada;
+  if (ganancia === undefined) { const v = medirVolumen(recortado); ganancia = Math.min(-20 - v.medio, -1.5 - v.pico); }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', recortado,
     '-af', `volume=${ganancia.toFixed(2)}dB,adelay=400:all=1,afade=t=in:st=0.4:d=0.02,apad=pad_dur=0.4`,
     '-ac', '1', '-ar', '24000', '-b:a', '64k', mp3], { stdio: ['ignore', 'ignore', 'pipe'] });
   fs.rmSync(recortado, { force: true });
 }
 
-/**
- * Genera (o reutiliza, si ya existen) todos los MP3 de un dictado.
- * @returns {{generados: number, reutilizados: number}}
- */
-function generarAudio(d, outDir, voz, opts = {}) {
-  const clips = [];
-  for (const o of d.opcions) {
-    const ident = idOpcion(d, o);
-    clips.push({ nombre: `${ident}-completo`, texto: textoPlano(o.texto) });
-    o.segmentos.forEach((s, i) => clips.push({ nombre: `${ident}-s${String(i + 1).padStart(2, '0')}`, texto: s }));
-  }
-  return generarClips(clips, d.lang, voz, outDir, opts);
+// Versión del método de generación: al cambiarla, todo el audio en caché deja de valer y se regenera.
+const METODO = 'frase-entera-1';
+
+/** Huella de un clip: cambia si cambia el texto, la voz o el método. */
+function huellaDe(voz, texto) {
+  return crypto.createHash('sha1').update(`${METODO}|${voz}|${texto}`).digest('hex').slice(0, 16);
+}
+function leerHuellas(outDir) {
+  try { return JSON.parse(fs.readFileSync(path.join(outDir, 'huellas.json'), 'utf8')); } catch (e) { return {}; }
+}
+function guardarHuellas(outDir, huellas) {
+  fs.writeFileSync(path.join(outDir, 'huellas.json'), JSON.stringify(huellas, null, 1) + '\n');
+}
+/** Un clip en caché vale si el MP3 existe y se generó con este mismo texto, voz y método. */
+function vigente(outDir, huellas, nombre, huella) {
+  return huellas[nombre] === huella && fs.existsSync(path.join(outDir, `${nombre}.mp3`));
 }
 
 /**
- * Genera (o reutiliza) un MP3 por cada {nombre, texto} en outDir/<nombre>.mp3. Lo usan los dictados y las muestras de voz.
- * @returns {{generados: number, reutilizados: number}}
+ * Genera (o reutiliza, si siguen vigentes) todos los MP3 de un dictado.
+ * @returns {{generados: number, reutilizados: number, ficheros: string[]}} «ficheros» son los MP3 de este dictado
+ *   (en la carpeta puede quedar alguno antiguo de cuando el texto tenía más trozos).
+ */
+function generarAudio(d, outDir, voz, opts = {}) {
+  const completos = []; const grupos = [];
+  for (const o of d.opcions) {
+    const ident = idOpcion(d, o);
+    completos.push({ nombre: `${ident}-completo`, texto: textoPlano(o.texto) });
+    grupos.push({ ident, segmentos: o.segmentos });
+  }
+  const a = generarClips(completos, d.lang, voz, outDir, opts);
+  const b = generarTrozos(grupos, d.lang, voz, outDir, opts);
+  return { generados: a.generados + b.generados, reutilizados: a.reutilizados + b.reutilizados, ficheros: [...a.ficheros, ...b.ficheros] };
+}
+
+/**
+ * Genera (o reutiliza) un MP3 por cada {nombre, texto} en outDir/<nombre>.mp3. Lo usan los textos completos y las muestras de voz.
+ * @returns {{generados: number, reutilizados: number, ficheros: string[]}}
  */
 function generarClips(clips, lang, voz, outDir, { forzar = false, log = () => {} } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
+  const huellas = leerHuellas(outDir);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ditados-audio-'));
   let generados = 0; let reutilizados = 0;
   try {
     // Primero se decide qué falta; después se sintetiza (Kokoro y Piper, todo de una vez; aHoTTS, clip a clip) y se convierte a MP3.
     const pendientes = [];
     for (const c of clips) {
-      const mp3 = path.join(outDir, `${c.nombre}.mp3`);
-      if (!forzar && fs.existsSync(mp3)) { reutilizados++; continue; }
-      pendientes.push({ ...c, wav: path.join(tmp, `${c.nombre}.wav`), mp3 });
+      const huella = huellaDe(voz, c.texto);
+      if (!forzar && vigente(outDir, huellas, c.nombre, huella)) { reutilizados++; continue; }
+      pendientes.push({ ...c, huella, wav: path.join(tmp, `${c.nombre}.wav`), mp3: path.join(outDir, `${c.nombre}.mp3`) });
     }
     if (pendientes.length) log(`  audio: sintetizando ${pendientes.length} clips con ${motorDe(voz)} (${voz})`);
     sintetizarClips(pendientes, lang, voz);
-    for (const t of pendientes) { aMp3(t.wav, t.mp3); generados++; }
+    for (const t of pendientes) { aMp3(t.wav, t.mp3); huellas[t.nombre] = t.huella; generados++; }
+    if (pendientes.length) guardarHuellas(outDir, huellas);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  return { generados, reutilizados };
+  return { generados, reutilizados, ficheros: clips.map((c) => `${c.nombre}.mp3`) };
 }
 
-module.exports = { generarAudio, generarClips, sintetizar, sintetizarKokoro, sintetizarPiper, sintetizarClips, motorDe, aMp3, textoParaVoz, disponible, AHOTTS_DIR, KOKORO, PIPER };
+/**
+ * Genera (o reutiliza) los MP3 de los trozos, <ident>-sNN.mp3, sintetizando frases enteras y cortándolas en sus pausas.
+ * Va por rondas: en cada una se sintetizan todas las unidades pendientes de una vez (el modelo se carga una sola vez);
+ * la unidad que no tiene corte seguro en una frontera se divide ahí y sus dos mitades pasan a la ronda siguiente.
+ * @param {{ident: string, segmentos: string[]}[]} grupos  Un grupo por texto.
+ * @returns {{generados: number, reutilizados: number, ficheros: string[], enFrase: number, sueltos: number}}
+ */
+function generarTrozos(grupos, lang, voz, outDir, { forzar = false, log = () => {} } = {}) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const huellas = leerHuellas(outDir);
+  const nombre = (g, i) => `${g.ident}-s${String(i + 1).padStart(2, '0')}`;
+  // El audio de un trozo depende de toda su frase: la huella lleva todos los trozos del texto y su posición.
+  const huella = (g, i) => huellaDe(voz, `${JSON.stringify(g.segmentos)}#${i}`);
+  const ficheros = []; let generados = 0; let reutilizados = 0; let enFrase = 0; let sueltos = 0;
+  let cola = [];
+  for (const g of grupos) {
+    g.segmentos.forEach((_, i) => ficheros.push(`${nombre(g, i)}.mp3`));
+    if (!forzar && g.segmentos.every((_, i) => vigente(outDir, huellas, nombre(g, i), huella(g, i)))) { reutilizados += g.segmentos.length; continue; }
+    for (const idx of agruparFrases(g.segmentos)) cola.push({ g, idx, cierra: true });
+  }
+  if (!cola.length) return { generados, reutilizados, ficheros, enFrase, sueltos };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ditados-trozos-'));
+  try {
+    for (let ronda = 1; cola.length; ronda++) {
+      log(`  audio: ${cola.length} frases o partes de frase con ${motorDe(voz)} (${voz}), ronda ${ronda}`);
+      const partesDe = (u) => u.idx.map((i) => textoParaVoz(u.g.segmentos[i], lang));
+      const trabajos = cola.map((u, k) => ({ texto: textoUnidad(partesDe(u), u.cierra), wav: path.join(tmp, `r${ronda}-${k}.wav`) }));
+      sintetizarClips(trabajos, lang, voz);
+      const siguiente = [];
+      cola.forEach((u, k) => {
+        const r = trocear(leerOnda(trabajos[k].wav), partesDe(u));
+        if (r.falla !== undefined) {
+          // Sin pausa inequívoca tras esa parte: no se corta por dentro; cada lado se sintetiza por su cuenta.
+          const corte = r.falla + 1;
+          siguiente.push({ g: u.g, idx: u.idx.slice(0, corte), cierra: false }, { g: u.g, idx: u.idx.slice(corte), cierra: u.cierra });
+          return;
+        }
+        r.piezas.forEach((pieza, j) => {
+          const i = u.idx[j]; const wav = path.join(tmp, `${nombre(u.g, i)}.wav`);
+          escribirWav(wav, pieza);
+          aMp3(wav, path.join(outDir, `${nombre(u.g, i)}.mp3`), { ganancia: r.ganancia });
+          huellas[nombre(u.g, i)] = huella(u.g, i); generados++;
+          if (u.idx.length > 1) enFrase++; else sueltos++;
+        });
+        fs.rmSync(trabajos[k].wav, { force: true });
+      });
+      cola = siguiente;
+    }
+    guardarHuellas(outDir, huellas);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  log(`  audio: ${enFrase} trozos cortados de su frase, ${sueltos} sintetizados solos`);
+  return { generados, reutilizados, ficheros, enFrase, sueltos };
+}
+
+module.exports = { generarAudio, generarClips, generarTrozos, huellaDe, sintetizar, sintetizarKokoro, sintetizarPiper, sintetizarClips, motorDe, aMp3, textoParaVoz, disponible, AHOTTS_DIR, KOKORO, PIPER };

@@ -35,7 +35,7 @@ npm test                             # validaciones, marcado, contraste y págin
 NODE_PATH=/var/www/edumind_miclase/node_modules node herramientas/comprobar_web.js   # errores JS, 390 px, teclado, terceros
 ```
 
-El audio se guarda en `.cache/audio/<id>/<voz>/` y se reutiliza en cada compilación; para regenerar una voz basta con borrar esa carpeta. En `contenido/config.json`, `voces.<lengua>.publicadas` son las voces que se compilan para que el docente elija (cada una multiplica el audio y añade una presentación por dictado en `voz-<voz>/`); `disponibles` son las que puede usar el autor en el editor.
+El audio se guarda en `.cache/audio/<id>/<voz>/` y se reutiliza en cada compilación. Cada carpeta lleva un `huellas.json` con la huella del texto de cada clip: si cambias un texto o sus trozos, solo se vuelve a generar lo que cambió (para regenerar una voz entera basta con borrar su carpeta). Los trozos no se sintetizan sueltos: se sintetiza la frase entera y se corta por el medio de sus pausas (`src/trocear.js`), para que la entonación siga de un trozo al siguiente; donde no hay una pausa inequívoca no se corta y cada lado se sintetiza por separado, de modo que nunca queda una palabra partida. En `contenido/config.json`, `voces.<lengua>.publicadas` son las voces que se compilan para que el docente elija (cada una multiplica el audio y añade una presentación por dictado en `voz-<voz>/`); `disponibles` son las que puede usar el autor en el editor.
 
 Variables opcionales: `DITADOS_CHROME` (ruta de Chromium), `DITADOS_AHOTTS` (carpeta de aHoTTS), `DITADOS_KOKORO_PYTHON` (Python del entorno con Kokoro), `DITADOS_PYTHON_HF` (Python con `huggingface_hub` para descargar voces), `DITADOS_VOCES` (caché de voces), `DITADOS_AUDIO` (caché de audio).
 
