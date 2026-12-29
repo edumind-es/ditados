@@ -20,7 +20,9 @@ function audioBase64(audioDir, ident, nSeg) {
 
 /**
  * @param {object} d  Dictado validado.
- * @param {{audioDir?: string, voz?: string, plantilla?: string, fuentesCss?: string, licencia?: string}} opts
+ * @param {{audioDir?: string, voz?: string, plantilla?: string, fuentesCss?: string, licencia?: string,
+ *   revision?: {modelo: string, metodo: string, textoVoz: (s: string) => string}}} opts
+ *   «revision» describe el modelo de voz para el modo de revisión (?revisar=1): se anota en cada aviso del docente.
  *   «plantilla», «fuentesCss» y «licencia» permiten generar la presentación fuera de Node (dictado rápido en el navegador).
  * @returns {{html: string, conAudio: boolean}}
  */
@@ -49,9 +51,15 @@ function generarPresentacion(d, opts = {}) {
     opsel = `<div class="card soc2"><h2>${esc(t.optH)}</h2><p class="lead">${esc(t.optLead)}</p><div class="opts" role="group" aria-label="${esc(t.optH)}">${btns}</div></div>`;
   }
 
+  // Datos para el modo de revisión de la voz: qué voz y qué modelo suenan y qué texto recibió el motor tras la limpieza.
+  const rv = conAudio && opts.revision ? opts.revision : null;
   const data = {
     lang: d.lang, titulo,
-    ops: ops.map((o) => ({ seg: o.segmentos, texto: textoPlano(o.texto), audio: o.audio, titulo: o.titulo, letra: o.letra })),
+    ops: ops.map((o) => ({
+      seg: o.segmentos, texto: textoPlano(o.texto), audio: o.audio, titulo: o.titulo, letra: o.letra,
+      ...(rv && rv.textoVoz ? { segVoz: o.segmentos.map(rv.textoVoz), textoVoz: rv.textoVoz(textoPlano(o.texto)) } : {}),
+    })),
+    rev: { id: idDitado(d), voz: conAudio && opts.voz ? opts.voz : '', modelo: rv ? rv.modelo : '', metodo: rv ? rv.metodo : '' },
     t,
   };
   const voz = conAudio && opts.voz && VOCES[opts.voz] ? VOCES[opts.voz] : t.vozNav;

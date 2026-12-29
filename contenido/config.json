@@ -1,5 +1,5 @@
 {
-  "_comentario": "Parámetros por curso (1 a 6, primaria; 1eso a 4eso, secundaria): rango de palabras del texto, número de palabras clave, tamaño de los trozos (palabras) y renglones de la cara A (11 mm). Son una propuesta de partida sin fuente normativa; ajústalos aquí y todo el sistema los aplica. En «voces», «disponibles» son las que puede elegir el autor en el editor y «publicadas» las que se compilan para que el docente elija en la web (cada una multiplica el audio).",
+  "_comentario": "Parámetros por curso (1 a 6, primaria; 1eso a 4eso, secundaria): rango de palabras del texto, número de palabras clave, tamaño de los trozos (palabras) y renglones de la cara A (11 mm). Son una propuesta de partida sin fuente normativa; ajústalos aquí y todo el sistema los aplica. En «voces», «disponibles» son las que puede elegir el autor en el editor y «publicadas» las que se compilan para que el docente elija en la web (cada una multiplica el audio); «modelos» es la ficha de cada modelo (repositorio, revisión, corpus) que se anota en los avisos del modo de revisión de la voz: actualízala si descargas otra revisión.",
   "cursos": {
     "1": {
       "palabras": [
@@ -203,7 +203,13 @@
         "celtia",
         "iago",
         "paulo"
-      ]
+      ],
+      "modelos": {
+        "brais": "HiTZ/TTS-gl_brais, revisión 988889b (2025-12-16), motor aHoTTS; corpus Nos_Brais-GL (Proxecto Nós)",
+        "celtia": "HiTZ/TTS-gl_celtia, revisión 905c1f9 (2025-12-19), motor aHoTTS; corpus Nos_Celtia-GL (Proxecto Nós)",
+        "iago": "HiTZ/TTS-gl_iago, revisión 70d6a32 (2025-12-16), motor aHoTTS; corpus CRPIH_UVigo-GL-Voices",
+        "paulo": "HiTZ/TTS-gl_paulo, revisión 763205f (2025-12-16), motor aHoTTS; corpus CRPIH_UVigo-GL-Voices"
+      }
     },
     "es": {
       "defecto": "dora",

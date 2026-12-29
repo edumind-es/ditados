@@ -38,6 +38,18 @@ const PRESENTACION = {
     nav: 'Pasos da sesión', anterior: 'Paso anterior', seguinte: 'Paso seguinte',
     optH: 'Escolle o texto do ditado', optLead: 'O docente escolle un destes textos. Todos traballan a mesma regra.',
     opcion: 'Opción', curso: 'curso',
+    rev: {
+      h: 'Revisión da voz (modo docente)',
+      p: 'Escoita cada anaco e avisa do que soe mal. Os avisos gárdanse só neste navegador e non se envían a ningún sitio.',
+      completo: 'Texto completo', oir: 'Escoitar', reportar: 'Reportar',
+      tipo: 'Tipo de fallo', tipos: { pronuncia: 'Pronuncia', entoacion: 'Entoación', pausa: 'Pausa', outro: 'Outro' },
+      palabra: 'Palabra afectada (opcional)', comentario: 'Comentario',
+      aviso: 'Non escribas nomes nin datos do alumnado.',
+      gardar: 'Gardar aviso', cancelar: 'Cancelar', gardado: 'Aviso gardado.', erro: 'Non se puido gardar: o navegador non permite almacenar datos.',
+      total: 'Avisos gardados neste navegador:', csv: 'Exportar CSV', md: 'Exportar informe (Markdown)',
+      borrar: 'Borrar todos os avisos', seguro: 'Vanse borrar todos os avisos gardados neste navegador. Non se pode desfacer. Continuar?',
+      navegador: 'voz do navegador',
+    },
   },
   es: {
     tipo: 'Dictado', a11y: 'Accesibilidad', a11yOn: 'Accesibilidad activada',
@@ -72,6 +84,18 @@ const PRESENTACION = {
     nav: 'Pasos de la sesión', anterior: 'Paso anterior', seguinte: 'Paso siguiente',
     optH: 'Elige el texto del dictado', optLead: 'El docente elige uno de estos textos. Todos trabajan la misma regla.',
     opcion: 'Opción', curso: 'curso',
+    rev: {
+      h: 'Revisión de la voz (modo docente)',
+      p: 'Escucha cada trozo y avisa de lo que suene mal. Los avisos se guardan solo en este navegador y no se envían a ningún sitio.',
+      completo: 'Texto completo', oir: 'Escuchar', reportar: 'Reportar',
+      tipo: 'Tipo de fallo', tipos: { pronuncia: 'Pronunciación', entoacion: 'Entonación', pausa: 'Pausa', outro: 'Otro' },
+      palabra: 'Palabra afectada (opcional)', comentario: 'Comentario',
+      aviso: 'No escribas nombres ni datos del alumnado.',
+      gardar: 'Guardar aviso', cancelar: 'Cancelar', gardado: 'Aviso guardado.', erro: 'No se pudo guardar: el navegador no permite almacenar datos.',
+      total: 'Avisos guardados en este navegador:', csv: 'Exportar CSV', md: 'Exportar informe (Markdown)',
+      borrar: 'Borrar todos los avisos', seguro: 'Se van a borrar todos los avisos guardados en este navegador. No se puede deshacer. ¿Continuar?',
+      navegador: 'voz del navegador',
+    },
   },
 };
 

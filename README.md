@@ -95,6 +95,10 @@ De 6.º, cuatro dictados publicados (usados en aula en octubre de 2026). De 1.º
 
 - El editor en producción detrás de Authentik (ver `docs/DESPLIEGUE.md`).
 
+## Revisión de la voz (modo docente)
+
+Añadiendo `?revisar=1` a la dirección de una presentación aparece, al final de la página, un panel solo para el docente: cada trozo con un botón «Escuchar» y otro «Reportar». Cada aviso guarda el texto exacto, el texto que recibió el motor, la voz, la velocidad, el modelo (de `voces.<lengua>.modelos` en `contenido/config.json`), la fecha, el tipo de fallo (pronunciación, entonación, pausa u otro) y un comentario. Los avisos se guardan solo en el navegador (`localStorage`, clave `ditados.avisos`), no se envían a ningún sitio y no llevan datos del alumnado. Desde el mismo panel se exportan en CSV y en un informe Markdown en gallego, agrupado por tipo de fallo, pensado para el equipo de tecnologías del habla del Proxecto Nós. La velocidad que se anota es la elegida en el paso «Escribo».
+
 ## Voces y licencias
 
 - Gallego: voces del Proxecto Nós (Universidade de Santiago de Compostela), modelo Apache 2.0, sintetizadas con aHoTTS (HiTZ, UPV/EHU). Se reconoce al Proxecto Nós en el pie de cada presentación.

@@ -115,6 +115,18 @@ ul.claves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:
 body.a11y .opt{border:3px solid #000}
 /* Pie */
 footer{border-top:1px solid var(--line);padding:16px 0 110px;color:var(--ink-2);font-size:.85rem}
+/* Modo de revisión de la voz: solo existe si la dirección lleva ?revisar=1 (lo abre el docente, no el alumnado). */
+.rev{border:2px dashed var(--ink-2);margin-top:24px;font-size:.8rem}
+.rev ul{list-style:none;margin:12px 0;padding:0}
+.rev li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.rev li>span{flex:1;min-width:12em}
+.rev .mini{border:2px solid var(--ink);background:var(--card);border-radius:var(--radius-sm);padding:4px 12px;font-weight:600}
+.rev .mini.pri{background:var(--ink);color:#fff}
+.rev form{flex-basis:100%;display:grid;gap:8px;background:var(--paper-2);border-radius:var(--radius-sm);padding:12px}
+.rev fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}
+.rev legend{font-weight:600;padding:0}
+.rev input[type=text],.rev textarea{font:inherit;width:100%;padding:6px;border:1px solid var(--ink-2);border-radius:8px}
+.rev .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:5}
 .bottom .wrap{display:flex;justify-content:space-between;gap:14px;padding-top:10px;padding-bottom:10px}
 
@@ -429,6 +441,137 @@ function selOp(k) {
   $('#h1t').textContent = D.ops.length > 1 ? H1 + ' · ' + O().titulo : H1;
 }
 $$('.opt').forEach((b) => b.addEventListener('click', () => selOp(+b.dataset.op)));
+
+/* ---------- Modo de revisión de la voz (solo docente) ----------
+   Se abre añadiendo ?revisar=1 a la dirección; sin eso, este bloque no crea nada en la página.
+   Cada aviso guarda el texto exacto, la voz, la velocidad, el modelo, la fecha, el tipo de fallo y un comentario.
+   Todo queda en el almacenamiento de este navegador (localStorage): no se envía nada ni hay datos del alumnado.
+   El CSV y el informe Markdown van en gallego porque son para el equipo de voz del Proxecto Nós. */
+(function () {
+  let activo = false;
+  try { activo = new URLSearchParams(location.search).has('revisar'); } catch (e) { /* sin dirección legible: modo apagado */ }
+  if (!activo) return;
+  const R = T.rev; const CLAVE = 'ditados.avisos';
+  const TIPOS = ['pronuncia', 'entoacion', 'pausa', 'outro'];
+  const TIPOS_GL = { pronuncia: 'Pronuncia', entoacion: 'Entoación', pausa: 'Pausa', outro: 'Outro' };
+  const leer = () => { try { const a = JSON.parse(localStorage.getItem(CLAVE) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const guardar = (a) => { try { localStorage.setItem(CLAVE, JSON.stringify(a)); return true; } catch (e) { return false; } };
+  // Crea un elemento. El texto siempre entra como texto, nunca como HTML.
+  function el(tag, attrs, ...hijos) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    for (const h of hijos) n.append(h);
+    return n;
+  }
+  const caja = el('section', { class: 'card rev', 'aria-labelledby': 'hrev' });
+  const lista = el('ul');
+  const estado = el('p', { role: 'status' });
+  const total = el('span');
+  const bCsv = el('button', { type: 'button', class: 'mini' }, R.csv);
+  const bMd = el('button', { type: 'button', class: 'mini' }, R.md);
+  const bBorrar = el('button', { type: 'button', class: 'mini' }, R.borrar);
+  caja.append(el('h2', { id: 'hrev' }, R.h), el('p', {}, R.p), lista, estado, el('div', { class: 'fila' }, total, bCsv, bMd, bBorrar));
+  document.querySelector('footer').before(caja);
+
+  function contar() { total.textContent = `${R.total} ${leer().length}`; }
+
+  // Formulario de un aviso; «cual» es 'completo' o el número de trozo (desde 0).
+  function formulario(cual, li) {
+    const viejo = lista.querySelector('form'); if (viejo) viejo.remove();
+    const radios = el('fieldset', {}, el('legend', {}, R.tipo));
+    TIPOS.forEach((t, k) => {
+      const r = el('input', { type: 'radio', name: 'revtipo', value: t }); if (k === 0) r.checked = true;
+      radios.append(el('label', {}, r, ' ' + R.tipos[t]));
+    });
+    const palabra = el('input', { type: 'text', maxlength: '80' });
+    const comentario = el('textarea', { rows: '3', maxlength: '1000' });
+    const f = el('form', {}, radios, el('label', {}, R.palabra, palabra), el('label', {}, R.comentario, comentario), el('small', {}, R.aviso),
+      el('div', { class: 'fila' }, el('button', { type: 'submit', class: 'mini pri' }, R.gardar), el('button', { type: 'button', class: 'mini' }, R.cancelar)));
+    f.querySelector('button[type=button]').addEventListener('click', () => f.remove());
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const o = O(); const entero = cual === 'completo';
+      const avisos = leer();
+      avisos.push({
+        data: new Date().toISOString(),
+        ditado: D.rev.id, opcion: o.letra || '', titulo: o.titulo || D.titulo,
+        anaco: entero ? 'completo' : String(cual + 1),
+        texto: entero ? o.texto : o.seg[cual],
+        textoVoz: entero ? (o.textoVoz || '') : ((o.segVoz || [])[cual] || ''),
+        palabra: palabra.value.trim(), tipo: f.querySelector('input[name=revtipo]:checked').value, comentario: comentario.value.trim(),
+        voz: o.audio ? D.rev.voz : R.navegador, velocidade: String(vel()),
+        modelo: o.audio ? D.rev.modelo : '', metodo: o.audio ? D.rev.metodo : '',
+      });
+      const bien = guardar(avisos);
+      estado.textContent = bien ? R.gardado : R.erro;
+      if (bien) f.remove();
+      contar();
+    });
+    li.append(f); comentario.focus();
+  }
+
+  function pintar() {
+    lista.textContent = '';
+    const fila = (cual, texto) => {
+      const oir = el('button', { type: 'button', class: 'mini' }, R.oir);
+      const rep = el('button', { type: 'button', class: 'mini pri' }, R.reportar);
+      const li = el('li', {}, oir, el('span', {}, texto), rep);
+      oir.addEventListener('click', () => { stopAll(); play(cual); });
+      rep.addEventListener('click', () => formulario(cual, li));
+      lista.append(li);
+    };
+    fila('completo', R.completo);
+    O().seg.forEach((s, k) => fila(k, `${k + 1}. ${s}`));
+  }
+  // Al cambiar de texto (opción A, B…) la lista se rehace; este aviso llega después del que cambia la opción.
+  $$('.opt').forEach((b) => b.addEventListener('click', pintar));
+
+  /* ----- Exportar ----- */
+  function descargar(nombre, tipo, contenido) {
+    const a = el('a', { href: URL.createObjectURL(new Blob([contenido], { type: tipo })), download: nombre });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const hoy = () => new Date().toISOString().slice(0, 10);
+  const COLS = [['data', 'data'], ['tipo', 'tipo_de_fallo'], ['texto', 'texto'], ['palabra', 'palabra'], ['comentario', 'comentario'], ['voz', 'voz'],
+    ['velocidade', 'velocidade'], ['modelo', 'modelo'], ['metodo', 'metodo_de_xeracion'], ['textoVoz', 'texto_enviado_ao_motor'],
+    ['ditado', 'ditado'], ['opcion', 'texto_do_ditado'], ['anaco', 'anaco']];
+  // Campo de CSV: entre comillas, y con un apóstrofo delante si empieza como una fórmula de hoja de cálculo.
+  const campo = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  function aCsv(avisos) {
+    const filas = [COLS.map((c) => campo(c[1])).join(';')];
+    for (const a of avisos) filas.push(COLS.map((c) => campo(c[0] === 'tipo' ? (TIPOS_GL[a.tipo] || a.tipo) : a[c[0]])).join(';'));
+    return '﻿' + filas.join('\r\n') + '\r\n';   // la marca inicial hace que Excel lea bien los acentos
+  }
+  const linea = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  function aMarkdown(avisos) {
+    const m = ['# Avisos sobre a síntese de voz', '',
+      `Ditados EDUmind · exportado o ${hoy()} · ${avisos.length} avisos`, '',
+      'Avisos recollidos polo docente ao escoitar os audios dos ditados. Non conteñen datos do alumnado.',
+      'Cada aviso indica o texto exacto, a voz, a velocidade de reprodución e o modelo co que se xerou o audio.', ''];
+    for (const t of TIPOS) {
+      const grupo = avisos.filter((a) => a.tipo === t);
+      if (!grupo.length) continue;
+      m.push(`## ${TIPOS_GL[t]} (${grupo.length})`, '');
+      grupo.forEach((a, k) => {
+        m.push(`### ${k + 1}. «${linea(a.texto)}»`, '');
+        if (a.palabra) m.push(`- Palabra: ${linea(a.palabra)}`);
+        m.push(`- Comentario: ${linea(a.comentario) || '(sen comentario)'}`);
+        m.push(`- Voz: ${linea(a.voz)} · velocidade ${linea(a.velocidade)}`);
+        if (a.modelo) m.push(`- Modelo: ${linea(a.modelo)}${a.metodo ? ' · método de xeración ' + linea(a.metodo) : ''}`);
+        if (a.textoVoz && linea(a.textoVoz) !== linea(a.texto)) m.push(`- Texto enviado ao motor: «${linea(a.textoVoz)}»`);
+        m.push(`- Ditado: ${linea(a.ditado)}${a.opcion ? ', texto ' + linea(a.opcion) : ''}, ${a.anaco === 'completo' ? 'texto completo' : 'anaco ' + linea(a.anaco)}`);
+        m.push(`- Data: ${String(a.data || '').slice(0, 10)}`, '');
+      });
+    }
+    return m.join('\n');
+  }
+  bCsv.addEventListener('click', () => descargar(`avisos-voz-${hoy()}.csv`, 'text/csv;charset=utf-8', aCsv(leer())));
+  bMd.addEventListener('click', () => descargar(`avisos-voz-${hoy()}.md`, 'text/markdown;charset=utf-8', aMarkdown(leer())));
+  bBorrar.addEventListener('click', () => { if (confirm(R.seguro)) { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada que borrar */ } estado.textContent = ''; contar(); } });
+
+  pintar(); contar();
+})();
 
 /* ---------- Arranque: aplicar preferencias guardadas ---------- */
 (function () {

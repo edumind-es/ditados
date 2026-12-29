@@ -41,3 +41,16 @@ test('la página del dictado rápido lleva los datos, el paquete y las fuentes d
   assert.equal(nScripts, 3, 'solo los tres scripts de la propia página (PWA, paquete y lógica)');
   assert.ok(html.includes('data:font/woff2;base64,'), 'las fuentes van dentro para que la presentación descargada sea autónoma');
 });
+
+test('modo de revisión de la voz: la presentación lleva la voz y el modelo solo si hay audio', () => {
+  // Sin audio (dictado rápido o compilación sin voces) no se anota ningún modelo, aunque se pasen los datos.
+  const { html } = generarPresentacion(ditado, { fuentesCss: '', revision: { modelo: 'M', metodo: 'm1', textoVoz: (s) => s.toUpperCase() } });
+  const datos = JSON.parse(/const D = (\{.*\});\n/.exec(html)[1]);
+  assert.deepEqual(datos.rev, { id: 'es-01', voz: '', modelo: '', metodo: '' });
+  assert.equal(datos.ops[0].segVoz, undefined);
+  // El panel solo se crea con ?revisar=1 y guarda en el navegador, sin peticiones de red.
+  assert.ok(html.includes("has('revisar')") && html.includes("'ditados.avisos'"));
+  const bloque = html.slice(html.indexOf('Modo de revisión de la voz (solo docente)'), html.indexOf('Arranque: aplicar preferencias'));
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(bloque));
+  for (const lang of ['gl', 'es']) assert.equal(Object.keys(require('../src/textos').PRESENTACION[lang].rev.tipos).join(), 'pronuncia,entoacion,pausa,outro');
+});
