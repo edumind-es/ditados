@@ -287,4 +287,4 @@ function generarTrozos(grupos, lang, voz, outDir, { forzar = false, log = () => 
   return { generados, reutilizados, ficheros, enFrase, sueltos };
 }
 
-module.exports = { generarAudio, generarClips, generarTrozos, huellaDe, sintetizar, sintetizarKokoro, sintetizarPiper, sintetizarClips, motorDe, aMp3, textoParaVoz, disponible, AHOTTS_DIR, KOKORO, PIPER };
+module.exports = { generarAudio, generarClips, generarTrozos, huellaDe, sintetizar, sintetizarKokoro, sintetizarPiper, sintetizarClips, motorDe, aMp3, textoParaVoz, disponible, METODO, AHOTTS_DIR, KOKORO, PIPER };

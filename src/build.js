@@ -133,8 +133,13 @@ function build(opts = {}) {
       }
     }
 
-    // Presentación
-    const pres = generarPresentacion(d, { audioDir, voz });
+    // Presentación. «revision» son los datos que el modo de revisión de la voz (?revisar=1) anota en cada aviso.
+    const revision = (v) => ({
+      modelo: ((config.voces[d.lang].modelos || {})[v]) || audio.motorDe(v),
+      metodo: audio.METODO,
+      textoVoz: (s) => audio.textoParaVoz(s, d.lang),
+    });
+    const pres = generarPresentacion(d, { audioDir, voz, revision: revision(voz) });
     const nombrePres = nombrePresentacion(d);
     fs.writeFileSync(path.join(carpeta, nombrePres), pres.html);
     log(`  presentación: ${Math.round(pres.html.length / 1024)} KB, ${pres.conAudio ? 'con audio' : 'voz del navegador'}`);
@@ -152,7 +157,7 @@ function build(opts = {}) {
         try {
           const dir = path.join(AUDIO_CACHE, id, otra);
           const res = audio.generarAudio(d, dir, otra, { log });
-          const p = generarPresentacion(d, { audioDir: dir, voz: otra });
+          const p = generarPresentacion(d, { audioDir: dir, voz: otra, revision: revision(otra) });
           if (!p.conAudio) continue;
           fs.mkdirSync(path.join(carpeta, `voz-${otra}`), { recursive: true });
           fs.writeFileSync(path.join(carpeta, `voz-${otra}`, nombrePres), p.html);
