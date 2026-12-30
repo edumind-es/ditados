@@ -19,6 +19,7 @@
   --f-display:'Fraunces', Georgia, serif;
   --f-body:'Space Grotesk', system-ui, sans-serif;
   --base:clamp(18px,1.55vw,24px);
+  --escala:1; /* factor de los textos grandes (título, h2, .big, .texto); sube con la letra grande */
 }
 *{box-sizing:border-box}
 html{font-size:var(--base)}
@@ -32,7 +33,7 @@ h2:focus,h2:focus-visible{outline:none}
 header.top{background:var(--card);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
 .tag{font-weight:700;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.5rem,3.2vw,2.6rem);margin:2px 0 0;line-height:1.1;overflow-wrap:anywhere}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.5rem,calc(3.2vw*var(--escala)),2.6rem);margin:2px 0 0;line-height:1.1;overflow-wrap:anywhere}
 .tit{flex:1 1 320px;min-width:0}
 .a11y-btn{display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:10px 22px;border-radius:var(--radius-pill);
   border:3px solid var(--ink);background:var(--card);font-weight:700;font-size:1.05rem}
@@ -56,12 +57,12 @@ nav.pasos li.done .n{background:var(--paper-2)}
 main{padding:28px 0 120px}
 section.screen{display:none}
 section.screen.on{display:block}
-h2{font-family:var(--f-display);font-weight:700;font-size:clamp(1.8rem,4.2vw,3.3rem);margin:0 0 14px;line-height:1.1}
+h2{font-family:var(--f-display);font-weight:700;font-size:clamp(1.8rem,calc(4.2vw*var(--escala)),3.3rem);margin:0 0 14px;line-height:1.1}
 .lead{font-size:1.25rem;color:var(--ink-2);margin:0 0 22px;max-width:60ch}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px 24px;margin-bottom:22px;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;right:0;height:8px;background:var(--bar,var(--m-mental))}
 .card.social{--bar:var(--m-social)} .card.emo{--bar:var(--m-emocional)} .card.int{--bar:var(--m-interior)} .card.fis{--bar:var(--m-fisico)}
-.big{font-size:clamp(1.35rem,2.8vw,2.3rem);line-height:1.35;font-weight:500}
+.big{font-size:clamp(1.35rem,calc(2.8vw*var(--escala)),2.3rem);line-height:1.35;font-weight:500}
 ol.seq{margin:0;padding-left:1.6em} ol.seq li{margin:.35em 0}
 ul.fix{margin:0;padding-left:1.2em} ul.fix li{margin:.45em 0}
 .regra{font-weight:700;color:var(--ink-2);margin:0 0 12px;font-size:1.05rem}
@@ -96,7 +97,7 @@ ul.fix{margin:0;padding-left:1.2em} ul.fix li{margin:.45em 0}
 [role=tablist]{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 [role=tab]{min-height:64px;padding:10px 24px;border-radius:var(--radius-pill);border:3px solid var(--ink);background:var(--card);font-weight:700;font-size:1.05rem}
 [role=tab][aria-selected="true"]{background:var(--ink);color:#fff}
-.texto{font-size:clamp(1.35rem,2.7vw,2.25rem);line-height:1.7;font-weight:500;overflow-wrap:anywhere}
+.texto{font-size:clamp(1.35rem,calc(2.7vw*var(--escala)),2.25rem);line-height:1.7;font-weight:500;overflow-wrap:anywhere}
 .texto .k{font-weight:700;padding:0 2px;text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px;text-decoration-color:var(--m-mental-d)}
 .texto sup.num{font-size:.5em;font-weight:700;background:var(--ink);color:#fff;border-radius:var(--radius-pill);padding:1px 7px;margin-right:2px;vertical-align:super}
 ul.claves{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
@@ -133,8 +134,10 @@ footer{border-top:1px solid var(--line);padding:16px 0 110px;color:var(--ink-2);
 /* ===== Modo accesibilidad (botón) ===== */
 body.a11y{--paper:#ffffff;--paper-2:#ffffff;--card:#ffffff;--ink:#000000;--ink-2:#000000;--line:#000000;--shadow:none;
   --f-display:'Atkinson Hyperlegible', Verdana, sans-serif;--f-body:'Atkinson Hyperlegible', Verdana, sans-serif}
-/* La letra grande va en html: el tamaño base se calcula ahí y no ve una variable cambiada en body */
-html.a11y{--base:clamp(22px,2.1vw,32px)}
+/* La letra grande va en html: el tamaño base se calcula ahí y no ve una variable cambiada en body.
+   --escala agranda además el tramo «vw» del título, los h2, .big y .texto, que en pantalla grande es el que manda;
+   en móvil manda el mínimo en rem y no cambia nada */
+html.a11y{--base:clamp(22px,2.1vw,32px);--escala:1.25}
 /* Con la letra grande «Ahora» no cabe al lado del nombre del paso: baja a una segunda línea en vez de recortarse */
 html.a11y nav.pasos li{flex-wrap:wrap}
 body.a11y .card{border:3px solid #000}

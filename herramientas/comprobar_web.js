@@ -5,7 +5,8 @@
 //  3. ninguna página desborda horizontalmente a 390 px;
 //  4. la presentación se navega con teclado (flechas, RePág/AvPág) y marca el paso con «Agora/Ahora»;
 //  5. los objetivos táctiles de la presentación miden al menos 64 px (sobre la pizarra, a 1280 px).
-//  6. el botón de accesibilidad de la presentación activa el modo y agranda la letra.
+//  6. el botón de accesibilidad de la presentación activa el modo y agranda la letra: la base y también el título
+//     y el texto del dictado (al menos un 15 % a 1280 px).
 // Usa el Playwright de otro proyecto del servidor (no es dependencia de este): se indica con NODE_PATH.
 //   NODE_PATH=/var/www/edumind_miclase/node_modules node herramientas/comprobar_web.js
 const fs = require('node:fs');
@@ -51,9 +52,16 @@ const paginas = [];
         if (pequenos) fallo(`${rel}: ${pequenos} controles por debajo de 64×64 px`);
         // Botón de accesibilidad
         const letra = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        // El título y el texto del dictado dependen del ancho (vw), no de la letra base: se miden aparte
+        const grandes = () => page.evaluate(() => ['h1', '.texto'].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
         const letraAntes = await letra();
+        const grandesAntes = await grandes();
         await page.click('#a11y');
         if (!(await letra() > letraAntes)) fallo(`${rel}: el botón de accesibilidad no agranda la letra`);
+        const grandesDespues = await grandes();
+        ['el título', 'el texto del dictado'].forEach((nombre, i) => {
+          if (!(grandesDespues[i] >= grandesAntes[i] * 1.15)) fallo(`${rel}: el botón de accesibilidad no agranda ${nombre} al menos un 15 % (${grandesAntes[i]} → ${grandesDespues[i]} px)`);
+        });
         const a11y = await page.evaluate(() => document.body.classList.contains('a11y') && document.querySelector('#a11y').getAttribute('aria-pressed') === 'true');
         if (!a11y) fallo(`${rel}: el botón de accesibilidad no activa el modo`);
       }
