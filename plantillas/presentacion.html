@@ -132,7 +132,11 @@ footer{border-top:1px solid var(--line);padding:16px 0 110px;color:var(--ink-2);
 
 /* ===== Modo accesibilidad (botón) ===== */
 body.a11y{--paper:#ffffff;--paper-2:#ffffff;--card:#ffffff;--ink:#000000;--ink-2:#000000;--line:#000000;--shadow:none;
-  --f-display:'Atkinson Hyperlegible', Verdana, sans-serif;--f-body:'Atkinson Hyperlegible', Verdana, sans-serif;--base:clamp(22px,2.1vw,32px)}
+  --f-display:'Atkinson Hyperlegible', Verdana, sans-serif;--f-body:'Atkinson Hyperlegible', Verdana, sans-serif}
+/* La letra grande va en html: el tamaño base se calcula ahí y no ve una variable cambiada en body */
+html.a11y{--base:clamp(22px,2.1vw,32px)}
+/* Con la letra grande «Ahora» no cabe al lado del nombre del paso: baja a una segunda línea en vez de recortarse */
+html.a11y nav.pasos li{flex-wrap:wrap}
 body.a11y .card{border:3px solid #000}
 body.a11y .card::before{background:#000}
 body.a11y nav.pasos li{border:3px solid #000}
@@ -279,6 +283,7 @@ function guardarPref(k, v) { try { const p = leerPrefs(); p[k] = v; localStorage
 /* ---------- Botón de accesibilidad ---------- */
 function setA11y(on) {
   document.body.classList.toggle('a11y', on);
+  document.documentElement.classList.toggle('a11y', on);
   const b = $('#a11y'); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? T.a11yOn : T.a11y;
 }
 $('#a11y').addEventListener('click', () => { const on = !document.body.classList.contains('a11y'); setA11y(on); guardarPref('a11y', on); });
