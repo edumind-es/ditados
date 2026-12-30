@@ -5,6 +5,7 @@
 //  3. ninguna página desborda horizontalmente a 390 px;
 //  4. la presentación se navega con teclado (flechas, RePág/AvPág) y marca el paso con «Agora/Ahora»;
 //  5. los objetivos táctiles de la presentación miden al menos 64 px (sobre la pizarra, a 1280 px).
+//  6. el botón de accesibilidad de la presentación activa el modo y agranda la letra.
 // Usa el Playwright de otro proyecto del servidor (no es dependencia de este): se indica con NODE_PATH.
 //   NODE_PATH=/var/www/edumind_miclase/node_modules node herramientas/comprobar_web.js
 const fs = require('node:fs');
@@ -49,7 +50,10 @@ const paginas = [];
           .filter((b) => b.offsetParent !== null).map((b) => b.getBoundingClientRect()).filter((r) => r.height < 64 || r.width < 64).length);
         if (pequenos) fallo(`${rel}: ${pequenos} controles por debajo de 64×64 px`);
         // Botón de accesibilidad
+        const letra = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        const letraAntes = await letra();
         await page.click('#a11y');
+        if (!(await letra() > letraAntes)) fallo(`${rel}: el botón de accesibilidad no agranda la letra`);
         const a11y = await page.evaluate(() => document.body.classList.contains('a11y') && document.querySelector('#a11y').getAttribute('aria-pressed') === 'true');
         if (!a11y) fallo(`${rel}: el botón de accesibilidad no activa el modo`);
       }
