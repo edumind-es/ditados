@@ -54,17 +54,23 @@ Lo que pegas en «Dictado rápido» se queda en tu navegador y no se envía. Tie
 | Doy clase fuera de Galicia | Los textos en castellano sirven igual. Los criterios que se citan son los de Galicia |
 | Algo falla o no se entiende | [Cuéntalo aquí](https://github.com/edumind-es/ditados/issues), sin datos de alumnado |
 
-## ¿Puedo usarlos y cambiarlos?
+## ¿Puedo usarla en mi clase?
 
-Sí. Los textos, las fichas y los audios puedes copiarlos, adaptarlos y compartirlos si citas el origen y mantienes la misma licencia, [CC BY-SA 4.0](LICENSE-CONTENT.md). El programa también es libre, con licencia AGPL-3.0 o posterior o EUPL-1.2, [a tu elección](LICENSE).
+Sí. Es gratis y no tienes que pedir permiso. Úsala con tu alumnado y compártela con tu claustro y con quien quieras.
 
-EDUmind® es marca registrada. Puedes usar la app y compartirla gratis con su nombre y su logo, sin pedir permiso. Si publicas una versión modificada, ponle otro nombre y otro logo. Para usar la marca con fines comerciales, [pide permiso](TRADEMARKS.md).
+**¿Puedo adaptarla?** También. Si publicas tu versión, mantén la misma licencia libre y cita el original.
+
+**¿Y el logo de EDUmind?** Déjalo tal cual. Puedes usar la app y compartirla gratis con su nombre y su logo, sin pedir permiso ni deber nada. Si la modificas y publicas tu versión, ponle [otro nombre y otro logo](TRADEMARKS.md), para que se sepa que es tuya. Si quieres vender algo con la marca EDUmind, escríbeme antes.
+
+Los textos, las fichas y los audios puedes copiarlos, adaptarlos y compartirlos si citas el origen y mantienes la misma licencia, [CC BY-SA 4.0](LICENSE-CONTENT.md).
 
 Las voces son de otros proyectos, como Proxecto Nós (Universidade de Santiago de Compostela) para el gallego. Los créditos completos están más abajo, en «Voces y licencias».
 
 Dictados EDUmind es un proyecto personal, no un producto oficial de ninguna administración.
 
 **EDUmind® · Luis Vilela Acuña**
+
+<sub>[Software libre](LICENSE): AGPL-3.0 o posterior, o EUPL-1.2, a tu elección. EDUmind® es marca registrada; puedes compartir gratis la app original con su nombre y su logo.</sub>
 
 <details>
 <summary><b>Para quien programa</b></summary>
