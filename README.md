@@ -58,7 +58,7 @@ Lo que pegas en «Dictado rápido» se queda en tu navegador y no se envía. Tie
 
 Sí. Los textos, las fichas y los audios puedes copiarlos, adaptarlos y compartirlos si citas el origen y mantienes la misma licencia, [CC BY-SA 4.0](LICENSE-CONTENT.md). El programa también es libre, con licencia AGPL-3.0 o posterior o EUPL-1.2, [a tu elección](LICENSE).
 
-El nombre y el logo EDUmind® son una marca registrada: [qué puedes hacer con ellos](TRADEMARKS.md).
+EDUmind® es marca registrada. Puedes usar la app y compartirla gratis con su nombre y su logo, sin pedir permiso. Si publicas una versión modificada, ponle otro nombre y otro logo. Para usar la marca con fines comerciales, [pide permiso](TRADEMARKS.md).
 
 Las voces son de otros proyectos, como Proxecto Nós (Universidade de Santiago de Compostela) para el gallego. Los créditos completos están más abajo, en «Voces y licencias».
 
