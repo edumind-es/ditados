@@ -34,7 +34,7 @@ Los nombres y los datos de las capturas son inventados.
 
 ## Antes de llevarlos a clase
 
-Hay 33 dictados con 132 textos. Los de 6.º se han usado en el aula. Los demás se escribieron con ayuda de IA, los publicó el autor y aún no se han probado con alumnado: léelos antes. Si ves un error, [avisa](https://github.com/edumind-es/ditados/issues).
+Hay 33 dictados con 132 textos. Solo algunos de 6.º se han usado ya en el aula. La mayoría se escribió con ayuda de IA y el autor decidió publicarlos sin haberlos probado aún con alumnado: léelos antes. Si ves un error, [avisa](https://github.com/edumind-es/ditados/issues).
 
 ## Dónde están los datos
 
@@ -149,7 +149,7 @@ dist/           salida compilada (no se versiona)
 
 ### Dictados incluidos
 
-33 dictados publicados, con 132 textos: de 1.º a 6.º de Primaria y de 1.º a 4.º de ESO, en las dos lenguas. Los de 6.º se usaron en el aula en octubre de 2026. Los demás se escribieron con ayuda de IA, se pasaron por LanguageTool y los publicó el autor; siguen pendientes de uso en el aula. El detalle está en el bloque `revision` de cada dictado.
+33 dictados publicados, con 132 textos: de 1.º a 6.º de Primaria y de 1.º a 4.º de ESO, en las dos lenguas. Cuatro dictados de 6.º (`es-01`, `es-02`, `gl-01` y `gl-02`) se usaron en el aula en octubre de 2026, aunque a `es-01` y `gl-01` se les añadieron después textos nuevos. Los textos añadidos en noviembre se escribieron en su mayoría con ayuda de IA y los publicó el autor; siguen pendientes de uso en el aula. El detalle está en el bloque `revision` de cada dictado.
 
 ### ODT y corrector
 
