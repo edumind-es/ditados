@@ -63,6 +63,8 @@ article.texto h4 .meta{margin-left:8px}
 ol.claves{margin:6px 0 0;padding-left:1.6em}ol.claves li{margin:4px 0}
 audio{width:100%;max-width:480px}
 table.mapa tbody th{border-bottom:1px solid var(--filete-fino)}
+/* En el móvil el mapa de niveles cabe entero: sin ancho mínimo y con menos relleno, para no tener que deslizarlo hasta el castellano */
+@media (max-width:640px){table.mapa{min-width:0}table.mapa th,table.mapa td{padding:8px 6px}table.mapa td{width:37%}table.mapa th.etapa{padding-left:0;font-size:.72rem;letter-spacing:.02em}}
 /* Currículo y evaluación */
 .curriculo h3{font-size:1rem;margin:16px 0 4px}
 .lista .meta.cur{margin:8px 0 0}
